@@ -1,19 +1,19 @@
 {
   "workshopId": "3816906546",
-  "verifiedDate": "2026-11-14",
+  "verifiedDate": "2026-12-01",
   "steamVisibility": "Public",
   "banned": false,
   "supportedRanges": [
     {
       "min": "public-beta",
       "max": "public-beta",
-      "modVersion": "0.9.15",
-      "gameVersion": "0.113.0"
+      "modVersion": "0.9.17",
+      "gameVersion": "0.114.0"
     },
     {
       "min": "public",
       "max": "public",
-      "modVersion": "0.9.15",
+      "modVersion": "0.9.17",
       "gameVersion": "0.111.0"
     }
   ],
@@ -21,8 +21,8 @@
   "publicChangelogVerified": true,
   "englishTitleVerifiedViaSteamApi": true,
   "requiredItem": "3747602295",
-  "note": "Both 0.9.15 branch-specific revisions and bilingual notes verified on Steam. Beta subscriber download returned OK and all four hashes matched. Stable subscriber download has not been tested.",
-  "recordedRangeRevisionCount": 17,
+  "note": "Both 0.9.17 bilingual changelogs and branch associations verified on Steam. All four files from the public-beta subscriber download match the tested build. Stable subscriber download was not tested.",
+  "recordedRangeRevisionCount": 21,
   "automaticBranchDownloadVerified": false,
   "nativeSupportPanelVerifiedAfterBetaRepublish": true,
   "nativeSupportPanelFinalVerified": false,
@@ -38,19 +38,19 @@
   },
   "chineseTitleVerifiedViaSteamApi": true,
   "lastSubmission": {
-    "version": "0.9.15",
-    "stablePublicChangelog": "1794601232",
-    "betaPublicChangelog": "1794601032",
+    "version": "0.9.17",
+    "stablePublicChangelog": "1796069410",
+    "betaPublicChangelog": "1796069367",
     "betaDownloadVerified": true,
     "stableDownloadVerified": false
   },
   "betaDownloadVerified": {
     "branch": "public-beta",
-    "modVersion": "0.9.15",
-    "gameVersion": "0.113.0",
+    "modVersion": "0.9.17",
+    "gameVersion": "0.114.0",
     "steamDownloadResult": "OK",
-    "dllSha256": "b0bf7002ce25464f28f7c7d8791b9e86e23c115f3ec91af04d23d35ba364222c",
+    "dllSha256": "250e34e7d08c690fb93023f92bbfab00e3492a3dfb1102e7f4d4c935283c79dd",
     "allContentHashesMatchTestedPackage": true,
-    "verifiedDate": "2026-11-14"
+    "verifiedDate": "2026-12-01"
   }
 }
