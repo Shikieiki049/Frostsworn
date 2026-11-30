@@ -26,6 +26,7 @@ using MegaCrit.Sts2.Core.Nodes.Screens.InspectScreens;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.addons.mega_text;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Hooks;
 namespace Frostsworn.Tests;
 public static partial class Suite
 {
@@ -82,10 +83,33 @@ MegaCrit.Sts2.Core.Multiplayer.Serialization.ModelIdSerializationCache.Init();
   await Clear();var armor=await Card<VoidInfection>(PileType.Hand);int hp=player.Creature.CurrentHp;
   Assert(armor.Type==CardType.Curse && armor.EnergyCost.GetWithModifiers(CostModifiers.None)==1 && armor.Keywords.Contains(CardKeyword.Exhaust) && armor.Keywords.Contains(CardKeyword.Eternal),"Putrefaction is a playable 1-energy Exhaust/Eternal Curse");
   await CardCmd.Exhaust(ctx,armor);Assert(player.Creature.CurrentHp==hp-3,"exhausting Putrefaction through a real native command loses exactly 3 HP");
-  await Clear();var f=Relic<DrownedFloat>();
-  Assert(f.ModifyHpLostAfterOstyLate(player.Creature,12,ValueProp.Move,enemy,null)==0,"Drowner's Float absorbs up to 15 damage after Block");await f.AfterModifyingHpLostAfterOsty();
-  Assert(f.ModifyHpLostAfterOstyLate(player.Creature,12,ValueProp.Move,enemy,null)==12,"Drowner's Float only absorbs once per combat");
-  await Clear();f=Relic<DrownedFloat>();await CreatureCmd.Damage(ctx,player.Creature,8,ValueProp.Move,enemy);await CreatureCmd.Damage(ctx,player.Creature,8,ValueProp.Move,enemy);Assert(player.Creature.CurrentHp==92 && f.VoidUsed,"native damage pipeline consumes Float on the first damaging attack, including fully absorbed HP loss");
+  await Clear();
+  var f = Relic<DrownedFloat>();
+  var owner = player.Creature;
+  var firstHit = Hook.ModifyHpLost(run, combat, owner, 12, ValueProp.Move, enemy, null,
+      HpLossHookPhase.AfterOsty, out var modifiers);
+  Assert(firstHit == 0 && modifiers.Contains(f) && !f.VoidUsed,
+      "Float offers 15 reduction without spending its charge during damage calculation");
+  // A preview of another target may run before the first hit commits.
+  Hook.ModifyHpLost(run, combat, other.Creature, 8, ValueProp.Move, enemy, null,
+      HpLossHookPhase.AfterOsty, out _);
+  await Hook.AfterModifyingHpLostAfterOsty(run, combat, modifiers);
+  Assert(f.VoidUsed, "Float spends the first-hit charge even if another target is previewed before settlement");
+  await CreatureCmd.Damage(ctx, owner, 8, ValueProp.Move, enemy);
+  Assert(owner.CurrentHp == 92, "the next attack takes full damage after the interleaved preview");
+
+  await Clear();
+  f = Relic<DrownedFloat>();
+  await CreatureCmd.GainBlock(owner, 8, ValueProp.Unpowered, null);
+  await CreatureCmd.Damage(ctx, owner, 8, ValueProp.Move, enemy);
+  Assert(owner.CurrentHp == 100 && !f.VoidUsed, "an attack stopped by Block does not spend Float");
+  await CreatureCmd.Damage(ctx, owner, 20, ValueProp.Move, enemy);
+  Assert(owner.CurrentHp == 95 && f.VoidUsed, "Float subtracts exactly 15 from the first damaging attack");
+  await CreatureCmd.Damage(ctx, owner, 8, ValueProp.Move, enemy);
+  Assert(owner.CurrentHp == 87, "subsequent attacks are not reduced");
+  await f.BeforeCombatStart();
+  await CreatureCmd.Damage(ctx, owner, 8, ValueProp.Move, enemy);
+  Assert(owner.CurrentHp == 87 && f.VoidUsed, "the next combat restores exactly one Float use");
   await Clear();var sac=Relic<RuminationSac>();for(int i=0;i<6;i++)await Card<FrostStrike>(PileType.Draw);
   await sac.AfterShuffle(ctx,player);await sac.AfterShuffle(ctx,player);Assert(player.PlayerCombatState!.Hand.Cards.Count==3,"Ruminating Sac draws only on the first shuffle");
   await Clear();var moth=Relic<LightMothCocoon>();var h=await Card<DeepCache>(PileType.Hand);Turn(1);await moth.AfterPlayerTurnStartLate(ctx,player);

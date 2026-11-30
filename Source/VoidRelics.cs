@@ -54,7 +54,6 @@ public abstract class VoidRelic:ModRelicTemplate
     [SavedProperty] public bool VoidDisabled {get;set;}
     [SavedProperty] public int VoidTurn {get;set;}
     private CardModel? mothCard;
-    private bool pendingFloat;
     public override bool ShowCounter=>this is MoldyCookie or OverdriveGearbox;
     public override int DisplayAmount=>this is MoldyCookie?VoidCount%2:VoidCount;
     protected override IEnumerable<IHoverTip> AdditionalHoverTips
@@ -82,7 +81,7 @@ public abstract class VoidRelic:ModRelicTemplate
     {foreach(var relic in Owner.Relics.Where(r=>r.GetType()==OriginalType && !r.IsUsedUp))relic.Status=RelicStatus.Normal;return Task.CompletedTask;}
     public override Task BeforeCombatStart()
     {
-        VoidUsed=false;VoidDisabled=false;VoidTurn=0;mothCard=null;pendingFloat=false;Status=RelicStatus.Normal;
+        VoidUsed=false;VoidDisabled=false;VoidTurn=0;mothCard=null;Status=RelicStatus.Normal;
 
         return Task.CompletedTask;
     }
@@ -98,13 +97,6 @@ public abstract class VoidRelic:ModRelicTemplate
         if(this is RuminationSac && shuffler==Owner && !VoidUsed)
         {VoidUsed=true;Flash();await CardPileCmd.Draw(context,3,Owner);}
     }
-    public override decimal ModifyHpLostAfterOstyLate(Creature target,decimal amount,ValueProp props,Creature? dealer,CardModel? cardSource)
-    {
-        pendingFloat=this is DrownedFloat && !VoidUsed && target==Owner.Creature && amount>0 && dealer?.Side==CombatSide.Enemy && props.IsPoweredAttack();
-        return pendingFloat?Math.Max(0,amount-15):amount;
-    }
-    public override Task AfterModifyingHpLostAfterOsty()
-    {if(pendingFloat){VoidUsed=true;pendingFloat=false;Flash();}return Task.CompletedTask;}
     public override async Task AfterDamageReceived(PlayerChoiceContext context,Creature target,DamageResult result,ValueProp props,Creature? dealer,CardModel? cardSource)
     {
         if(target!=Owner.Creature || !CombatManager.Instance.IsInProgress)return;
@@ -202,7 +194,28 @@ public abstract class VoidRelic:ModRelicTemplate
     }
 }
 [RegisterRelic(typeof(SharedRelicPool))] public sealed class BloodlessCord:VoidRelic;
-[RegisterRelic(typeof(SharedRelicPool))] public sealed class DrownedFloat:VoidRelic;
+[RegisterRelic(typeof(SharedRelicPool))]
+public sealed class DrownedFloat : VoidRelic
+{
+    public override decimal ModifyHpLostAfterOstyLate(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+    {
+        if (VoidUsed || target != Owner.Creature || dealer?.Side != CombatSide.Enemy || !props.IsPoweredAttack() || amount <= 0)
+            return amount;
+        return Math.Max(0, amount - 15);
+    }
+
+    public override Task AfterModifyingHpLostAfterOsty()
+    {
+        // The game only calls this for modifiers that affected the committed damage.
+        // Damage calculations can repeat for previews and must not change the charge.
+        if (!VoidUsed)
+        {
+            VoidUsed = true;
+            Flash();
+        }
+        return Task.CompletedTask;
+    }
+}
 [RegisterRelic(typeof(SharedRelicPool))] public sealed class RuminationSac:VoidRelic;
 [RegisterRelic(typeof(SharedRelicPool))] public sealed class MirrorParasite:VoidRelic;
 [RegisterRelic(typeof(SharedRelicPool))] public sealed class MemorySlough:VoidRelic;
